@@ -1,0 +1,37 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<style>body{margin:0;background:#070b14;color:#dfe6f3;font:15px system-ui;padding:12px 12px 90px}h1{margin:0;letter-spacing:4px}small{color:#8b9bb8}
+.c{background:#111a2c;border:1px solid #2a3957;border-radius:16px;padding:12px;margin:10px 0;overflow:auto;animation:a .3s}@keyframes a{from{opacity:0}}
+button,select,input,label.b{background:#1b2944;color:#fff;border:1px solid #52678f;border-radius:10px;padding:10px;margin:3px;max-width:95%}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;overflow:auto;background:#0b1120}nav button{flex:none}
+i{display:inline-block;width:34px;line-height:34px;border-radius:50%;text-align:center;font-style:normal;background:linear-gradient(#dfe6f3,#7f8da8);color:#08101f;margin:2px;font-weight:700}
+.r{display:flex;gap:8px;margin:3px 0}.r b{min-width:60px}.r u{height:10px;background:#4f86d9;align-self:center;border-radius:5px}td{width:30px;height:24px;font-size:9px;text-align:center}</style>
+<h1>LOTO AI</h1><small>THE FUTURE OF NUMBERS</small><progress id=pr max=100 hidden style=width:100%></progress><div id=v></div><nav id=nv></nav>
+<script>
+let W={},id=0,list=[],gen=[];
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';')
+function py(fn,...a){pr.hidden=0;pr.removeAttribute('value');return new Promise(r=>{W[++id]=r;A.call(id,fn,JSON.stringify(a))})}
+function done(i,x){pr.hidden=1;x=JSON.parse(x);if(x.err)alert(x.err);else W[i](x.ok);delete W[i]}
+const M=['Ensemble','Frekans','Son 50','EWMA 0.02','EWMA 0.10','Markov','Bayes','Yayılım v38','Temporal','Entropy','Monte Carlo','Pattern']
+const card=(t,h)=>`<div class=c><b>${t}</b><br>${h}</div>`,balls=n=>n.map(x=>`<i>${x}</i>`).join(''),sel=(i,o)=>`<select id=${i}>${o.map(x=>`<option>${x}`).join('')}</select>`
+function show(o){return Object.entries(o).filter(([k])=>!['son','matris','adet'].includes(k)).map(([k,x])=>{if(!Array.isArray(x))return card(k,esc(x));let m=Math.max(...x.map(r=>+r[1]||0));return card(k,x.map(([a,b])=>`<div class=r><b>${esc(a)}</b>${typeof b=='number'?`<u style=width:${55*b/m}%></u>`:''}<span>${b}</span></div>`).join(''))}).join('')}
+const P={
+'Ana Panel':async()=>{let a=await py('analyze',0),s=await py('saved');v.innerHTML=card('Son çekiliş '+a.son[0],balls(a.son[1])+`<br>Joker ${a.son[2]} · Super ${a.son[3]}`)+card('Arşiv',`${a.adet} çekiliş · ${s.length} kayıtlı kolon`)+card('Not','Çekilişler rastgeledir. Model puanı kazanma olasılığı değildir.')},
+'Veri Analizi':async(w=0)=>{let a=await py('analyze',w);v.innerHTML=[10,25,50,100,0].map(n=>`<button onclick="P['Veri Analizi'](${n})">${n||'Tümü'}</button>`).join('')+show(a)+card('Markov bölge geçişi (satır → sütun, %)','<table>'+a.matris.map(r=>'<tr>'+r.map(x=>`<td style="background:rgba(79,134,217,${x*4})">${(x*100).toFixed(0)}`).join('')).join('')+'</table>')},
+'Temporal Engine':()=>{v.innerHTML=card('Deney ayarları','Sayı <input id=no type=number value=1 min=1 max=90><br>v/c <input id=vc type=range min=0 max=.99 step=.01 value=.5><button onclick=runLab()>Analiz et</button>')+'<div id=o></div>'},
+'Tahmin Merkezi':()=>{v.innerHTML=card('Kolon üret',sel('mo',M)+sel('co',[3,1,2,4,5,6,7,8,9,10])+'<button onclick=make()>Üret</button>')+'<div id=o></div>'},
+'Kolonlarım':async()=>{list=await py('saved');v.innerHTML=sel('fm',['Tümü',...M])+sel('so',['Yeni','Eski','Favoriler'])+'<button onclick=draw()>Uygula</button><button onclick=exp()>CSV aktar</button><div id=o></div>';draw()},
+'Geçmiş Performans':async()=>{let s=await py('saved'),g={};s.forEach(c=>c.res.forEach(r=>{let x=g[c.model]||=[0,0];x[0]+=r.hit.length;x[1]++}));v.innerHTML=card('Zaman sıralı backtest',sel('li',[200,50,500,'Tümü'])+'<button onclick=bt()>Çalıştır</button>')+'<div id=o></div>'+card('Kayıtlı kolonlarım',Object.entries(g).map(([m,[h,n]])=>`${m}: ${(h/n).toFixed(2)} (${n} kontrol)`).join('<br>')||'Henüz sonuç yok')},
+'Ayarlar':()=>{v.innerHTML=card('CSV yükle','<button onclick=A.pick()>Dosya seç</button>')+card('Çekiliş ekle','<input id=dt type=date>'+[1,2,3,4,5,6].map(i=>`<input id=T${i} type=number placeholder=T${i} style=width:55px>`).join('')+'<input id=jo type=number placeholder=Joker><input id=su type=number placeholder=Super><button onclick=addDraw()>Kaydet</button>')}}
+async function runLab(){o.innerHTML=show(await py('lab',no.value,vc.value))}
+async function make(){gen=await py('generate',mo.value,+co.value);o.innerHTML=gen.map((c,i)=>card(c.model+' · '+new Date().toLocaleDateString('tr'),balls(c.nums)+'<br><small>'+Object.entries(c.info).map(x=>x.join(': ')).join(' · ')+`</small><br><button onclick=keep(${i},this)>Kaydet</button>`)).join('')}
+async function keep(i,b){b.disabled=1;let c=gen[i];await py('save',c.model,c.nums,c.info);b.textContent='Kaydedildi'}
+function draw(){let l=list.filter(c=>fm.value=='Tümü'||c.model==fm.value);if(so.value=='Eski')l.reverse();if(so.value=='Favoriler')l=l.filter(c=>c.fav)
+o.innerHTML=l.map(c=>card(`${c.fav?'★ ':''}${c.model} · ${c.created}`,balls(c.nums)+`<br><small>${Object.entries(c.info).map(x=>x.join(': ')).join(' · ')}</small><br>${esc(c.note)}<br>`+(c.res.map(r=>`${r.d}: ${r.hit.length} doğru ${r.hit.join(' ')}${r.joker?' + Joker':''}`).join('<br>')||'Sonuç bekliyor')+`<br><button onclick=ed(${c.id},'fav',${1-c.fav})>★</button><button onclick=note(${c.id})>Not</button><button onclick=ed(${c.id},'delete')>Sil</button>`)).join('')||'Kayıt yok'}
+async function ed(i,w,x){if(w=='delete'&&!confirm('Silinsin mi?'))return;await py('edit',i,w,x);P['Kolonlarım']()}
+function note(i){let t=prompt('Not',list.find(c=>c.id==i).note);if(t!==null)ed(i,'note',t)}
+async function exp(){A.save(await py('export'))}
+async function bt(){let r=await py('test',li.value=='Tümü'?0:+li.value),m=r.filter(x=>x.model!='Rastgele');o.innerHTML=card('Özet',`En yüksek: ${m[0].model}<br>En düşük: ${m.at(-1).model}<br>Rastgele beklenti: 0.400<br>${r.every(x=>x.p>.05||x.ort<.4)?'<b>Hiçbir model rastgeleden anlamlı biçimde iyi değil.</b>':'Bazı modellerde fark var; gelecekte süreceği garanti değil.'}`)+r.map(x=>card(x.model,`Ortalama ${x.ort.toFixed(3)} [${x.ci.map(n=>n.toFixed(3))}] p=${x.p.toFixed(2)} n=${x.n}<br>`+Object.entries(x.oran).map(([k,q])=>`${k} bilen: %${(q*100).toFixed(2)}`).join(' · '))).join('')}
+async function imported(t){alert(JSON.stringify(await py('import_csv',t)))}
+async function addDraw(){let r={Tarih:dt.value,Joker:jo.value,Super:su.value};for(let i=1;i<7;i++)r['T'+i]=$('T'+i).value;await py('add',r);alert('Kaydedildi; kolonlar kontrol edildi.')}
+for(let n in P){let b=document.createElement('button');b.textContent=n;b.onclick=()=>P[n]();nv.append(b)}P['Ana Panel']()
+</script>
